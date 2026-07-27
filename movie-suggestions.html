@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Now Showing — pick tonight's movie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14121B;
+    --ink-2:#1B1826;
+    --card:#221F2E;
+    --card-hi:#2B2739;
+    --paper:#F2ECDC;
+    --paper-dim:#C9C3B0;
+    --gold:#E3A73A;
+    --gold-dim:#B9862B;
+    --velvet:#C1443D;
+    --teal:#4FA697;
+    --line: rgba(242,236,220,0.14);
+    --line-strong: rgba(242,236,220,0.28);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Work Sans', sans-serif;
+    line-height:1.5;
+  }
+  h1,h2,h3,.display{
+    font-family:'Bebas Neue', sans-serif;
+    letter-spacing:0.04em;
+    font-weight:400;
+    margin:0;
+  }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+  a{ color: var(--gold); }
+  button{ font-family: inherit; cursor:pointer; }
+  :focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 24px; }
+
+  /* ---------- Header ---------- */
+  header.topbar{
+    position:sticky; top:0; z-index:40;
+    background:rgba(20,18,27,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 24px;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-badge{
+    width:34px;height:34px;border-radius:50%;
+    border:2px solid var(--gold);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Bebas Neue',sans-serif; font-size:14px; color:var(--gold);
+    transform:rotate(-6deg);
+  }
+  .brand-name{ font-size:22px; letter-spacing:0.06em; }
+  .brand-name span{ color:var(--gold); }
+  .ticket-btn{
+    background:transparent;
+    border:1px solid var(--line-strong);
+    color:var(--paper);
+    padding:9px 16px;
+    border-radius:999px;
+    font-size:13px;
+    display:flex; align-items:center; gap:8px;
+    transition:border-color .15s, color .15s;
+  }
+  .ticket-btn:hover{ border-color:var(--gold); color:var(--gold); }
+  .ticket-btn .count{
+    background:var(--gold); color:var(--ink);
+    font-family:'JetBrains Mono',monospace; font-weight:600;
+    font-size:11px; min-width:18px; height:18px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; padding:0 4px;
+  }
+
+  /* ---------- Hero / marquee ---------- */
+  .hero{
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(227,167,58,0.10), transparent 55%),
+      var(--ink-2);
+    border-bottom:1px solid var(--line);
+    padding:56px 0 40px;
+  }
+  .hero-eyebrow{
+    color:var(--gold); font-family:'JetBrains Mono',monospace;
+    font-size:12px; letter-spacing:0.18em; text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  .hero h1{ font-size:clamp(36px,6vw,64px); line-height:1.02; max-width:760px; }
+  .hero p.sub{
+    color:var(--paper-dim); max-width:560px; margin-top:14px; font-size:16px;
+  }
+
+  .mood-row{ display:flex; flex-wrap:wrap; gap:10px; margin-top:26px; }
+  .mood-chip{
+    background:var(--card); border:1px solid var(--line);
+    color:var(--paper); border-radius:999px; padding:8px 14px;
+    font-size:13.5px; display:flex; align-items:center; gap:7px;
+    transition:transform .12s, border-color .12s, background .12s;
+  }
+  .mood-chip:hover{ transform:translateY(-1px); border-color:var(--line-strong); }
+  .mood-chip[aria-pressed="true"]{
+    background:var(--gold); color:var(--ink); border-color:var(--gold); font-weight:600;
+  }
+
+  .surprise-row{
+    margin-top:30px; display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+  }
+  .surprise-btn{
+    background:var(--velvet); color:var(--paper); border:none;
+    padding:15px 26px; border-radius:8px;
+    font-family:'Bebas Neue',sans-serif; font-size:19px; letter-spacing:0.05em;
+    display:flex; align-items:center; gap:10px;
+    box-shadow:0 0 0 1px rgba(242,236,220,0.15) inset;
+    transition:transform .1s;
+  }
+  .surprise-btn:hover{ transform:translateY(-1px); }
+  .surprise-btn:active{ transform:translateY(0) scale(0.98); }
+  .marquee-display{
+    font-family:'JetBrains Mono',monospace;
+    font-size:14px; color:var(--gold);
+    min-height:20px;
+    letter-spacing:0.02em;
+  }
+
+  /* ---------- Filter bar ---------- */
+  .filters{
+    padding:26px 0 6px;
+    position:sticky; top:64px; z-index:30;
+    background:var(--ink);
+  }
+  .filters-row{
+    display:flex; gap:14px; flex-wrap:wrap; align-items:center;
+    padding-bottom:16px; border-bottom:1px solid var(--line);
+  }
+  .search-box{
+    display:flex; align-items:center; gap:8px;
+    background:var(--card); border:1px solid var(--line);
+    border-radius:8px; padding:9px 12px; flex:1; min-width:200px; max-width:320px;
+  }
+  .search-box input{
+    background:transparent; border:none; color:var(--paper);
+    font-family:'Work Sans',sans-serif; font-size:14px; width:100%;
+  }
+  .search-box input::placeholder{ color:var(--paper-dim); }
+  .search-box input:focus{ outline:none; }
+
+  select, .num-out{
+    background:var(--card); border:1px solid var(--line); color:var(--paper);
+    border-radius:8px; padding:9px 12px; font-size:13.5px; font-family:inherit;
+  }
+  .slider-group{ display:flex; align-items:center; gap:10px; font-size:13px; color:var(--paper-dim); }
+  .slider-group input[type=range]{ width:130px; accent-color:var(--gold); }
+  .slider-group .val{ color:var(--paper); font-family:'JetBrains Mono',monospace; min-width:52px; }
+
+  .chip-row{ display:flex; flex-wrap:wrap; gap:8px; padding:14px 0; }
+  .genre-chip{
+    background:transparent; border:1px solid var(--line); color:var(--paper-dim);
+    border-radius:6px; padding:6px 12px; font-size:12.5px;
+    transition:all .12s;
+  }
+  .genre-chip:hover{ border-color:var(--line-strong); color:var(--paper); }
+  .genre-chip[aria-pressed="true"]{
+    background:var(--teal); border-color:var(--teal); color:#0C2723; font-weight:600;
+  }
+  .clear-link{
+    background:none; border:none; color:var(--gold); font-size:12.5px;
+    text-decoration:underline; padding:6px 4px;
+  }
+
+  .result-meta{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:14px 0 6px; color:var(--paper-dim); font-size:13px;
+  }
+  .result-meta .mono{ color:var(--gold); }
+
+  /* ---------- Grid & ticket cards ---------- */
+  .grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(268px,1fr));
+    gap:22px; padding:16px 0 60px;
+  }
+  .stub{
+    display:flex; background:var(--card); border-radius:10px; overflow:hidden;
+    border:1px solid var(--line); cursor:pointer;
+    transition:border-color .15s, transform .15s;
+    position:relative;
+  }
+  .stub:hover{ border-color:var(--gold-dim); transform:translateY(-2px); }
+  .stub.watched-glow{ box-shadow:0 0 0 2px var(--gold); }
+  .stub-band{
+    width:78px; flex-shrink:0; position:relative;
+    display:flex; align-items:center; justify-content:center;
+    color:rgba(255,255,255,0.88);
+  }
+  .stub-band .letter{
+    font-family:'Bebas Neue',sans-serif; font-size:42px; opacity:0.9;
+  }
+  .stub-seam{
+    width:0; position:relative; flex-shrink:0;
+    border-left:1.5px dashed rgba(242,236,220,0.35);
+  }
+  .stub-seam::before, .stub-seam::after{
+    content:""; position:absolute; left:-7px; width:14px; height:14px;
+    background:var(--card); border-radius:50%;
+  }
+  .stub-seam::before{ top:-7px; }
+  .stub-seam::after{ bottom:-7px; }
+  .stub-info{ padding:14px 14px 12px; flex:1; min-width:0; }
+  .stub-top{ display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  .stub-title{ font-family:'Bebas Neue',sans-serif; font-size:19px; line-height:1.08; }
+  .stub-year{ font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--paper-dim); white-space:nowrap; margin-top:3px; }
+  .stub-meta{ display:flex; gap:10px; margin:8px 0 8px; font-size:11.5px; color:var(--paper-dim); font-family:'JetBrains Mono',monospace; }
+  .stub-meta .rating{ color:var(--gold); }
+  .stub-blurb{ font-size:12.8px; color:var(--paper-dim); line-height:1.42; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .stub-tags{ display:flex; flex-wrap:wrap; gap:5px; margin-top:10px; }
+  .tag{
+    font-size:10.5px; padding:3px 8px; border-radius:999px;
+    background:rgba(242,236,220,0.08); color:var(--paper-dim);
+  }
+  .watch-btn{
+    position:absolute; top:10px; right:10px; z-index:2;
+    background:rgba(20,18,27,0.55); border:1px solid rgba(242,236,220,0.3);
+    color:var(--paper); width:28px; height:28px; border-radius:50%;
+    font-size:14px; display:flex; align-items:center; justify-content:center;
+  }
+  .watch-btn[aria-pressed="true"]{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+
+  .empty-state{
+    text-align:center; padding:70px 20px; color:var(--paper-dim);
+  }
+  .empty-state h3{ font-size:28px; color:var(--paper); margin-bottom:8px; }
+
+  /* ---------- Detail modal ---------- */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(10,9,14,0.72);
+    display:none; align-items:center; justify-content:center; z-index:100; padding:20px;
+  }
+  .modal-backdrop.open{ display:flex; }
+  .modal{
+    background:var(--ink-2); border:1px solid var(--line-strong); border-radius:14px;
+    max-width:640px; width:100%; max-height:88vh; overflow-y:auto; position:relative;
+  }
+  .modal-band{
+    height:120px; display:flex; align-items:center; padding:0 28px;
+  }
+  .modal-band .letter{ font-family:'Bebas Neue',sans-serif; font-size:64px; color:rgba(255,255,255,0.85); }
+  .modal-close{
+    position:absolute; top:16px; right:16px; background:rgba(0,0,0,0.3);
+    border:none; color:var(--paper); width:32px; height:32px; border-radius:50%; font-size:16px;
+  }
+  .modal-body{ padding:22px 28px 30px; }
+  .modal-title{ font-size:32px; }
+  .modal-sub{ font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--paper-dim); margin-top:6px; }
+  .modal-blurb{ margin-top:16px; font-size:15px; color:var(--paper); line-height:1.6; }
+  .modal-tags{ display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }
+  .modal-actions{ display:flex; gap:10px; margin-top:22px; }
+  .btn-primary{
+    background:var(--gold); color:var(--ink); border:none; padding:11px 18px;
+    border-radius:7px; font-weight:600; font-size:14px;
+  }
+  .btn-primary[aria-pressed="true"]{ background:var(--card); color:var(--gold); border:1px solid var(--gold); }
+  .btn-ghost{
+    background:transparent; border:1px solid var(--line-strong); color:var(--paper);
+    padding:11px 18px; border-radius:7px; font-size:14px;
+  }
+  .similar-block{ margin-top:26px; border-top:1px solid var(--line); padding-top:18px; }
+  .similar-block h4{ font-family:'Bebas Neue',sans-serif; font-size:15px; letter-spacing:0.06em; color:var(--paper-dim); margin-bottom:12px; }
+  .similar-list{ display:flex; flex-direction:column; gap:8px; }
+  .similar-item{
+    display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px;
+    background:var(--card); font-size:13.5px; border:1px solid transparent;
+  }
+  .similar-item:hover{ border-color:var(--line-strong); }
+  .similar-item .sw{ width:26px;height:26px;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:13px;color:rgba(255,255,255,0.85); }
+  .similar-item .sy{ color:var(--paper-dim); font-family:'JetBrains Mono',monospace; font-size:11px; margin-left:auto; }
+
+  footer{ border-top:1px solid var(--line); padding:26px 0 40px; color:var(--paper-dim); font-size:12.5px; text-align:center; }
+
+  @media (max-width:640px){
+    .filters{ position:static; }
+    .topbar-inner{ padding:12px 16px; }
+    .hero{ padding:40px 0 30px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; scroll-behavior:auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-badge">NS</div>
+      <div class="brand-name">NOW <span>SHOWING</span></div>
+    </div>
+    <button class="ticket-btn" id="watchlistToggle" aria-haspopup="dialog">
+      My tickets <span class="count mono" id="watchlistCount">0</span>
+    </button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-eyebrow">Pick a mood, we'll pick the movie</div>
+    <h1>What are we<br>watching tonight?</h1>
+    <p class="sub">42 films worth your evening, sorted by feeling instead of algorithm. Tell us the mood, how much time you've got, and we'll cut the list down.</p>
+
+    <div class="mood-row" id="moodRow" role="group" aria-label="Filter by mood"></div>
+
+    <div class="surprise-row">
+      <button class="surprise-btn" id="surpriseBtn"><span>🎞</span> Surprise me</button>
+      <div class="marquee-display" id="marqueeDisplay"></div>
+    </div>
+  </div>
+</section>
+
+<section class="filters">
+  <div class="wrap">
+    <div class="filters-row">
+      <div class="search-box">
+        <span>🔎</span>
+        <input type="text" id="searchInput" placeholder="Search by title…">
+      </div>
+      <select id="sortSelect">
+        <option value="rating">Sort: top rated</option>
+        <option value="newest">Sort: newest first</option>
+        <option value="shortest">Sort: shortest runtime</option>
+        <option value="az">Sort: title A–Z</option>
+      </select>
+      <div class="slider-group">
+        <span>Max runtime</span>
+        <input type="range" id="runtimeSlider" min="80" max="180" step="5" value="180">
+        <span class="val mono" id="runtimeVal">180 min</span>
+      </div>
+      <div class="slider-group">
+        <span>Min rating</span>
+        <input type="range" id="ratingSlider" min="0" max="9" step="0.5" value="0">
+        <span class="val mono" id="ratingVal">0.0+</span>
+      </div>
+      <button class="clear-link" id="clearFilters">Clear all filters</button>
+    </div>
+    <div class="chip-row" id="genreRow" role="group" aria-label="Filter by genre"></div>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="result-meta">
+    <span id="resultCount"></span>
+    <span>Watchlist saves across visits · nothing is shared</span>
+  </div>
+  <div class="grid" id="movieGrid"></div>
+</div>
+
+<footer>Built for indecisive movie nights. No real posters used — every color band is generated, not licensed.</footer>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalBox" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
+    <div class="modal-band" id="modalBand"><span class="letter" id="modalLetter"></span></div>
+    <div class="modal-body">
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <div class="modal-sub" id="modalSub"></div>
+      <p class="modal-blurb" id="modalBlurb"></p>
+      <div class="modal-tags" id="modalTags"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="modalWatchBtn"></button>
+        <button class="btn-ghost" id="modalCloseBtn">Close</button>
+      </div>
+      <div class="similar-block">
+        <h4>If you liked this, try</h4>
+        <div class="similar-list" id="similarList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const GENRE_COLORS = {
+  Drama:"#4C5B8C", Comedy:"#C97F2E", Action:"#8C3B3B", "Sci-Fi":"#3D5C7A",
+  Horror:"#3A2A33", Romance:"#A24B6E", Animation:"#2E7D6B", Crime:"#3A3550",
+  Fantasy:"#5B4A8C", Adventure:"#B0762E", Mystery:"#33445C", War:"#4E5A3A",
+  Music:"#6B4A7A", Thriller:"#5C2E3A"
+};
+const MOODS = [
+  {id:"cozy", label:"Cozy & feel-good", icon:"🍿"},
+  {id:"edge", label:"Edge-of-seat", icon:"😬"},
+  {id:"mind", label:"Mind-bending", icon:"🤯"},
+  {id:"laugh", label:"Laugh-out-loud", icon:"😂"},
+  {id:"cry", label:"Heartfelt cry", icon:"😭"},
+  {id:"dark", label:"Dark & twisted", icon:"🔪"},
+  {id:"epic", label:"Epic adventure", icon:"⚔️"},
+  {id:"romantic", label:"Romantic", icon:"💘"}
+];
+const MOOD_MAP = {
+  cozy:"Cozy & Feel-Good", edge:"Edge-of-Seat", mind:"Mind-Bending", laugh:"Laugh-Out-Loud",
+  cry:"Heartfelt Cry", dark:"Dark & Twisted", epic:"Epic Adventure", romantic:"Romantic"
+};
+
+const MOVIES = [
+{t:"The Godfather",y:1972,r:175,rt:9.2,g:["Drama","Crime"],m:["dark","cry"],b:"A crime family's quiet negotiations turn into a slow, inevitable war for succession."},
+{t:"Spirited Away",y:2001,r:125,rt:8.6,g:["Animation","Fantasy","Adventure"],m:["cozy","epic"],b:"A girl gets trapped in a bathhouse for spirits and has to work her way back to being human."},
+{t:"Mad Max: Fury Road",y:2015,r:120,rt:8.1,g:["Action","Adventure","Sci-Fi"],m:["edge","epic"],b:"One long chase across a poisoned desert, with a war rig full of escaped captives at the center of it."},
+{t:"Parasite",y:2019,r:132,rt:8.5,g:["Thriller","Drama","Comedy"],m:["dark","mind"],b:"A poor family cons its way into a rich household, and the house has its own secrets waiting."},
+{t:"The Grand Budapest Hotel",y:2014,r:99,rt:8.1,g:["Comedy","Drama"],m:["laugh","cozy"],b:"A dapper concierge and his loyal lobby boy get pulled into an inheritance scheme and a prison break."},
+{t:"Inception",y:2010,r:148,rt:8.8,g:["Sci-Fi","Thriller","Action"],m:["mind","edge"],b:"A team plants an idea inside someone's mind by diving through layers of shared dreams."},
+{t:"Amélie",y:2001,r:122,rt:8.3,g:["Comedy","Romance"],m:["cozy","romantic"],b:"A shy Parisian waitress starts quietly engineering happy accidents in strangers' lives."},
+{t:"Get Out",y:2017,r:104,rt:7.7,g:["Horror","Thriller","Mystery"],m:["dark","edge"],b:"A weekend meeting the girlfriend's parents turns into something much stranger and more sinister."},
+{t:"The Princess Bride",y:1987,r:98,rt:8.0,g:["Fantasy","Adventure","Romance","Comedy"],m:["cozy","laugh"],b:"A farmhand-turned-pirate fights his way back to the woman he loves, one absurd duel at a time."},
+{t:"Whiplash",y:2014,r:106,rt:8.5,g:["Drama","Music"],m:["edge","cry"],b:"A young drummer pushes himself past reasonable limits under a teacher who never says enough is enough."},
+{t:"Coco",y:2017,r:105,rt:8.4,g:["Animation","Fantasy","Adventure"],m:["cry","cozy"],b:"A boy slips into the Land of the Dead the night before Día de los Muertos to save his family's music."},
+{t:"Se7en",y:1995,r:127,rt:8.6,g:["Thriller","Crime","Mystery"],m:["dark","edge"],b:"Two detectives trail a killer who's turning the seven deadly sins into elaborate crime scenes."},
+{t:"La La Land",y:2016,r:128,rt:8.0,g:["Romance","Drama","Music"],m:["romantic","cry"],b:"A jazz pianist and an actress fall for each other while both are chasing careers that keep pulling them apart."},
+{t:"Die Hard",y:1988,r:132,rt:8.2,g:["Action","Thriller"],m:["edge","laugh"],b:"An off-duty cop ends up barefoot and outnumbered inside a skyscraper taken over by thieves."},
+{t:"Eternal Sunshine of the Spotless Mind",y:2004,r:108,rt:8.3,g:["Romance","Sci-Fi","Drama"],m:["mind","cry"],b:"A man erases every memory of his ex, then meets her again and starts falling for her all over."},
+{t:"Knives Out",y:2019,r:130,rt:7.9,g:["Mystery","Comedy","Crime"],m:["mind","laugh"],b:"A private detective picks apart a wealthy family's alibis after the patriarch turns up dead."},
+{t:"Pan's Labyrinth",y:2006,r:118,rt:8.2,g:["Fantasy","Drama","War"],m:["dark","epic"],b:"A girl escapes a brutal stepfather and postwar Spain by slipping into a labyrinth full of old magic."},
+{t:"The Truman Show",y:1998,r:103,rt:8.2,g:["Comedy","Drama","Sci-Fi"],m:["mind","cry"],b:"A man slowly realizes his entire hometown, family, and life have been a live broadcast."},
+{t:"Shaun of the Dead",y:2004,r:99,rt:7.9,g:["Comedy","Horror"],m:["laugh","dark"],b:"A guy tries to win back his girlfriend and save his mates on the exact day zombies take over London."},
+{t:"Arrival",y:2016,r:116,rt:7.9,g:["Sci-Fi","Drama","Mystery"],m:["mind","cry"],b:"A linguist is brought in to talk to aliens before the world's governments decide to open fire."},
+{t:"Big Hero 6",y:2014,r:102,rt:7.8,g:["Animation","Action","Comedy"],m:["cozy","cry"],b:"A grieving teenager builds a hero suit around a squishy inflatable healthcare robot."},
+{t:"No Country for Old Men",y:2007,r:122,rt:8.1,g:["Thriller","Crime","Drama"],m:["dark","edge"],b:"A hunter stumbles on drug money in the desert, then spends the rest of the film being hunted for it."},
+{t:"Crazy Rich Asians",y:2018,r:120,rt:6.9,g:["Romance","Comedy","Drama"],m:["romantic","laugh"],b:"A woman finds out her boyfriend's low-key family is actually Singapore's wealthiest, right before meeting them."},
+{t:"The Shining",y:1980,r:146,rt:8.4,g:["Horror","Drama"],m:["dark","mind"],b:"A family takes a winter caretaker job at a mountain hotel that has very different plans for them."},
+{t:"Superbad",y:2007,r:113,rt:7.6,g:["Comedy"],m:["laugh","cozy"],b:"Two best friends spend their last weekend before graduation trying to buy alcohol for a party."},
+{t:"Interstellar",y:2014,r:169,rt:8.6,g:["Sci-Fi","Drama","Adventure"],m:["epic","cry"],b:"A pilot leaves his kids behind to search for a new home for humanity through a wormhole."},
+{t:"The Silence of the Lambs",y:1991,r:118,rt:8.6,g:["Thriller","Horror","Crime"],m:["dark","edge"],b:"A trainee FBI agent trades information with an imprisoned cannibal to catch a different killer."},
+{t:"Booksmart",y:2019,r:102,rt:7.1,g:["Comedy"],m:["laugh","cozy"],b:"Two overachieving best friends realize they skipped all the fun in high school and try to cram it into one night."},
+{t:"Blade Runner 2049",y:2017,r:164,rt:7.9,g:["Sci-Fi","Thriller","Drama"],m:["mind","epic"],b:"A replicant hunter uncovers a secret that could unravel the line between humans and the things built to serve them."},
+{t:"Toy Story",y:1995,r:81,rt:8.3,g:["Animation","Adventure","Comedy"],m:["cozy","cry"],b:"A cowboy doll's jealousy of the new space ranger toy sends them both on a trip to get back home."},
+{t:"Gone Girl",y:2014,r:149,rt:7.8,g:["Thriller","Mystery","Drama"],m:["dark","mind"],b:"A husband becomes the prime suspect in his wife's disappearance, and neither of them is telling the whole truth."},
+{t:"Y tu mamá también",y:2001,r:106,rt:7.6,g:["Drama","Romance"],m:["cry","romantic"],b:"Two teenage friends and an older woman drive across Mexico on a trip that changes all three of them."},
+{t:"Hunt for the Wilderpeople",y:2016,r:101,rt:7.9,g:["Comedy","Adventure"],m:["laugh","cozy"],b:"A city foster kid and his reluctant new uncle end up on the run through the New Zealand bush."},
+{t:"Zodiac",y:2007,r:157,rt:7.7,g:["Crime","Mystery","Thriller"],m:["dark","mind"],b:"A cartoonist gets obsessed with cracking a serial killer case that the police can't close."},
+{t:"Moonlight",y:2016,r:111,rt:7.4,g:["Drama"],m:["cry"],b:"A boy's coming of age unfolds in three chapters, in a Miami neighborhood that doesn't make it easy."},
+{t:"Edge of Tomorrow",y:2014,r:113,rt:7.9,g:["Sci-Fi","Action"],m:["edge","mind"],b:"A soldier gets stuck reliving the same brutal alien-invasion battle until he can figure out how to win it."},
+{t:"Palm Springs",y:2020,r:90,rt:7.4,g:["Comedy","Romance","Sci-Fi"],m:["romantic","mind"],b:"Two wedding guests get stuck in the same time loop and decide they might as well enjoy the repeat."},
+{t:"The Departed",y:2006,r:151,rt:8.5,g:["Crime","Thriller","Drama"],m:["dark","edge"],b:"A cop goes undercover in the mob while the mob plants its own man inside the police, and neither side knows who's who."},
+{t:"Coraline",y:2009,r:100,rt:7.7,g:["Animation","Fantasy","Horror"],m:["dark","epic"],b:"A bored girl finds a door to another version of her family that's a little too perfect."},
+{t:"Isle of Dogs",y:2018,r:101,rt:7.8,g:["Animation","Adventure","Comedy"],m:["cozy","epic"],b:"A boy flies alone to a trash island to find his exiled dog, and picks up a pack of strays along the way."},
+{t:"Marriage Story",y:2019,r:137,rt:7.9,g:["Drama","Romance"],m:["cry"],b:"A couple's divorce turns two decent people into opponents through no real fault of either one."},
+{t:"Everything Everywhere All at Once",y:2022,r:140,rt:7.8,g:["Sci-Fi","Action","Comedy"],m:["mind","epic","cry"],b:"A laundromat owner discovers she can jump across infinite versions of her own life to save all of them."}
+].map((mv,i)=>({...mv, id:i}));
+
+const ALL_GENRES = [...new Set(MOVIES.flatMap(m=>m.g))].sort();
+
+const state = { search:"", genres:new Set(), moods:new Set(), maxRuntime:180, minRating:0, sort:"rating", watchlist:new Set() };
+
+async function loadWatchlist(){
+  try{
+    const res = await window.storage.get('watchlist');
+    if(res && res.value){ state.watchlist = new Set(JSON.parse(res.value)); }
+  }catch(e){ /* no saved watchlist yet */ }
+  renderGrid(); updateWatchlistCount();
+}
+async function saveWatchlist(){
+  try{ await window.storage.set('watchlist', JSON.stringify([...state.watchlist])); }
+  catch(e){ console.error('Could not save watchlist', e); }
+}
+
+function toggleWatch(id){
+  if(state.watchlist.has(id)) state.watchlist.delete(id); else state.watchlist.add(id);
+  saveWatchlist(); updateWatchlistCount(); renderGrid();
+  if(modalMovie && modalMovie.id===id) openModal(modalMovie, true);
+}
+function updateWatchlistCount(){
+  document.getElementById('watchlistCount').textContent = state.watchlist.size;
+}
+
+function bandStyle(genres){
+  const c = GENRE_COLORS[genres[0]] || "#3A3550";
+  return `background:${c};`;
+}
+
+function matchesFilters(mv){
+  if(state.search && !mv.t.toLowerCase().includes(state.search.toLowerCase())) return false;
+  if(state.genres.size && !mv.g.some(g=>state.genres.has(g))) return false;
+  if(state.moods.size && !mv.m.some(mo=>state.moods.has(mo))) return false;
+  if(mv.r > state.maxRuntime) return false;
+  if(mv.rt < state.minRating) return false;
+  return true;
+}
+
+function sortMovies(list){
+  const l = [...list];
+  if(state.sort==="rating") l.sort((a,b)=>b.rt-a.rt);
+  else if(state.sort==="newest") l.sort((a,b)=>b.y-a.y);
+  else if(state.sort==="shortest") l.sort((a,b)=>a.r-b.r);
+  else if(state.sort==="az") l.sort((a,b)=>a.t.localeCompare(b.t));
+  return l;
+}
+
+function getFiltered(){ return sortMovies(MOVIES.filter(matchesFilters)); }
+
+function renderGrid(){
+  const list = getFiltered();
+  const grid = document.getElementById('movieGrid');
+  const count = document.getElementById('resultCount');
+  count.innerHTML = `<span class="mono">${list.length}</span> film${list.length===1?"":"s"} match your picks`;
+  if(list.length===0){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3>Sold out.</h3><p>Nothing fits every filter at once — try loosening the runtime, rating, or mood.</p></div>`;
+    return;
+  }
+  grid.innerHTML = list.map(mv=>{
+    const watched = state.watchlist.has(mv.id);
+    return `
+    <div class="stub" data-id="${mv.id}" tabindex="0" role="button" aria-label="View details for ${mv.t}">
+      <button class="watch-btn" data-watch="${mv.id}" aria-pressed="${watched}" aria-label="${watched?'Remove from watchlist':'Add to watchlist'}">${watched?'★':'☆'}</button>
+      <div class="stub-band" style="${bandStyle(mv.g)}"><span class="letter">${mv.t[0]}</span></div>
+      <div class="stub-seam"></div>
+      <div class="stub-info">
+        <div class="stub-top">
+          <div class="stub-title">${mv.t}</div>
+          <div class="stub-year mono">${mv.y}</div>
+        </div>
+        <div class="stub-meta">
+          <span class="rating">★ ${mv.rt.toFixed(1)}</span>
+          <span>${mv.r} min</span>
+        </div>
+        <div class="stub-blurb">${mv.b}</div>
+        <div class="stub-tags">${mv.g.slice(0,3).map(g=>`<span class="tag">${g}</span>`).join("")}</div>
+      </div>
+    </div>`;
+  }).join("");
+
+  grid.querySelectorAll('.stub').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      if(e.target.closest('[data-watch]')) return;
+      const mv = MOVIES.find(m=>m.id===Number(el.dataset.id));
+      openModal(mv);
+    });
+    el.addEventListener('keydown', (e)=>{
+      if(e.key==='Enter' || e.key===' '){ e.preventDefault(); el.click(); }
+    });
+  });
+  grid.querySelectorAll('[data-watch]').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{ e.stopPropagation(); toggleWatch(Number(btn.dataset.watch)); });
+  });
+}
+
+function similarMovies(mv){
+  return MOVIES.filter(o=>o.id!==mv.id).map(o=>{
+    const gOverlap = o.g.filter(g=>mv.g.includes(g)).length;
+    const mOverlap = o.m.filter(m=>mv.m.includes(m)).length;
+    return {o, score: gOverlap*2 + mOverlap};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.o);
+}
+
+let modalMovie = null;
+function openModal(mv, keepOpen){
+  modalMovie = mv;
+  document.getElementById('modalBand').style.background = GENRE_COLORS[mv.g[0]] || "#3A3550";
+  document.getElementById('modalLetter').textContent = mv.t[0];
+  document.getElementById('modalTitle').textContent = mv.t;
+  document.getElementById('modalSub').textContent = `${mv.y} · ${mv.r} min · ★ ${mv.rt.toFixed(1)}`;
+  document.getElementById('modalBlurb').textContent = mv.b;
+  document.getElementById('modalTags').innerHTML = [...mv.g, ...mv.m.map(m=>MOOD_MAP[m])].map(t=>`<span class="tag">${t}</span>`).join("");
+  const watched = state.watchlist.has(mv.id);
+  const wb = document.getElementById('modalWatchBtn');
+  wb.textContent = watched ? "★ On your watchlist" : "☆ Add to watchlist";
+  wb.setAttribute('aria-pressed', watched);
+  wb.onclick = ()=>toggleWatch(mv.id);
+  const sim = similarMovies(mv);
+  document.getElementById('similarList').innerHTML = sim.length ? sim.map(s=>`
+    <div class="similar-item" data-goto="${s.id}">
+      <div class="sw" style="background:${GENRE_COLORS[s.g[0]]||'#3A3550'}">${s.t[0]}</div>
+      <span>${s.t}</span>
+      <span class="sy mono">${s.y}</span>
+    </div>`).join("") : `<div style="color:var(--paper-dim); font-size:13px;">Nothing close enough in the list — try browsing by mood instead.</div>`;
+  document.querySelectorAll('[data-goto]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const target = MOVIES.find(m=>m.id===Number(el.dataset.goto));
+      openModal(target);
+    });
+  });
+  if(!keepOpen) document.getElementById('modalBackdrop').classList.add('open');
+}
+function closeModal(){ document.getElementById('modalBackdrop').classList.remove('open'); modalMovie=null; }
+
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+document.getElementById('modalBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='modalBackdrop') closeModal(); });
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeModal(); });
+
+const moodRow = document.getElementById('moodRow');
+moodRow.innerHTML = MOODS.map(m=>`<button class="mood-chip" data-mood="${m.id}" aria-pressed="false">${m.icon} ${m.label}</button>`).join("");
+moodRow.querySelectorAll('.mood-chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    const id = chip.dataset.mood;
+    if(state.moods.has(id)){ state.moods.delete(id); chip.setAttribute('aria-pressed','false'); }
+    else { state.moods.add(id); chip.setAttribute('aria-pressed','true'); }
+    renderGrid();
+  });
+});
+
+const genreRow = document.getElementById('genreRow');
+genreRow.innerHTML = ALL_GENRES.map(g=>`<button class="genre-chip" data-genre="${g}" aria-pressed="false">${g}</button>`).join("");
+genreRow.querySelectorAll('.genre-chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    const g = chip.dataset.genre;
+    if(state.genres.has(g)){ state.genres.delete(g); chip.setAttribute('aria-pressed','false'); }
+    else { state.genres.add(g); chip.setAttribute('aria-pressed','true'); }
+    renderGrid();
+  });
+});
+
+document.getElementById('searchInput').addEventListener('input', (e)=>{ state.search = e.target.value; renderGrid(); });
+document.getElementById('sortSelect').addEventListener('change', (e)=>{ state.sort = e.target.value; renderGrid(); });
+document.getElementById('runtimeSlider').addEventListener('input', (e)=>{
+  state.maxRuntime = Number(e.target.value);
+  document.getElementById('runtimeVal').textContent = state.maxRuntime+' min';
+  renderGrid();
+});
+document.getElementById('ratingSlider').addEventListener('input', (e)=>{
+  state.minRating = Number(e.target.value);
+  document.getElementById('ratingVal').textContent = state.minRating.toFixed(1)+'+';
+  renderGrid();
+});
+document.getElementById('clearFilters').addEventListener('click', ()=>{
+  state.search=""; state.genres.clear(); state.moods.clear(); state.maxRuntime=180; state.minRating=0; state.sort="rating";
+  document.getElementById('searchInput').value="";
+  document.getElementById('sortSelect').value="rating";
+  document.getElementById('runtimeSlider').value=180; document.getElementById('runtimeVal').textContent="180 min";
+  document.getElementById('ratingSlider').value=0; document.getElementById('ratingVal').textContent="0.0+";
+  moodRow.querySelectorAll('.mood-chip').forEach(c=>c.setAttribute('aria-pressed','false'));
+  genreRow.querySelectorAll('.genre-chip').forEach(c=>c.setAttribute('aria-pressed','false'));
+  renderGrid();
+});
+
+document.getElementById('watchlistToggle').addEventListener('click', ()=>{
+  state.genres.clear(); state.moods.clear(); state.search=""; state.maxRuntime=180; state.minRating=0;
+  document.getElementById('searchInput').value="";
+  moodRow.querySelectorAll('.mood-chip').forEach(c=>c.setAttribute('aria-pressed','false'));
+  genreRow.querySelectorAll('.genre-chip').forEach(c=>c.setAttribute('aria-pressed','false'));
+  document.getElementById('runtimeSlider').value=180; document.getElementById('runtimeVal').textContent="180 min";
+  document.getElementById('ratingSlider').value=0; document.getElementById('ratingVal').textContent="0.0+";
+  const originalFilter = matchesFilters;
+  window.__savedFilter = originalFilter;
+  showWatchlistOnly();
+});
+let watchlistView = false;
+function showWatchlistOnly(){
+  watchlistView = !watchlistView;
+  document.getElementById('watchlistToggle').style.borderColor = watchlistView ? 'var(--gold)' : '';
+  renderGridWrapper();
+}
+const originalRenderGrid = renderGrid;
+function renderGridWrapper(){
+  if(watchlistView){
+    const list = sortMovies(MOVIES.filter(mv=>state.watchlist.has(mv.id)));
+    const grid = document.getElementById('movieGrid');
+    document.getElementById('resultCount').innerHTML = `<span class="mono">${list.length}</span> film${list.length===1?"":"s"} on your watchlist`;
+    if(list.length===0){
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3>No tickets yet.</h3><p>Tap the star on any film to save it here.</p></div>`;
+      return;
+    }
+    grid.innerHTML = list.map(mv=>`
+      <div class="stub" data-id="${mv.id}" tabindex="0" role="button" aria-label="View details for ${mv.t}">
+        <button class="watch-btn" data-watch="${mv.id}" aria-pressed="true" aria-label="Remove from watchlist">★</button>
+        <div class="stub-band" style="${bandStyle(mv.g)}"><span class="letter">${mv.t[0]}</span></div>
+        <div class="stub-seam"></div>
+        <div class="stub-info">
+          <div class="stub-top"><div class="stub-title">${mv.t}</div><div class="stub-year mono">${mv.y}</div></div>
+          <div class="stub-meta"><span class="rating">★ ${mv.rt.toFixed(1)}</span><span>${mv.r} min</span></div>
+          <div class="stub-blurb">${mv.b}</div>
+          <div class="stub-tags">${mv.g.slice(0,3).map(g=>`<span class="tag">${g}</span>`).join("")}</div>
+        </div>
+      </div>`).join("");
+    grid.querySelectorAll('.stub').forEach(el=>{
+      el.addEventListener('click', (e)=>{ if(e.target.closest('[data-watch]')) return; openModal(MOVIES.find(m=>m.id===Number(el.dataset.id))); });
+    });
+    grid.querySelectorAll('[data-watch]').forEach(btn=>{
+      btn.addEventListener('click', (e)=>{ e.stopPropagation(); toggleWatch(Number(btn.dataset.watch)); showWatchlistOnly(); });
+    });
+  } else {
+    originalRenderGrid();
+  }
+}
+renderGrid = renderGridWrapper;
+
+document.getElementById('surpriseBtn').addEventListener('click', ()=>{
+  const pool = getFiltered().length ? getFiltered() : MOVIES;
+  if(pool.length===0) return;
+  const display = document.getElementById('marqueeDisplay');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finalPick = pool[Math.floor(Math.random()*pool.length)];
+  if(reduceMotion){
+    display.textContent = `TONIGHT: ${finalPick.t.toUpperCase()}`;
+    watchlistView = false; renderGrid();
+    openModal(finalPick);
+    return;
+  }
+  let ticks = 0; const maxTicks = 18;
+  const interval = setInterval(()=>{
+    const r = pool[Math.floor(Math.random()*pool.length)];
+    display.textContent = `▸ ${r.t.toUpperCase()}`;
+    ticks++;
+    if(ticks>=maxTicks){
+      clearInterval(interval);
+      display.textContent = `TONIGHT: ${finalPick.t.toUpperCase()}`;
+      watchlistView = false; renderGrid();
+      openModal(finalPick);
+    }
+  }, 70 + ticks*4);
+});
+
+loadWatchlist();
+</script>
+</body>
+</html>
